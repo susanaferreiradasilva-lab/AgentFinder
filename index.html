@@ -1,0 +1,906 @@
+<html><head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WPP Open Agent Catalog</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f5f5f7;
+            color: #1d1d1f;
+            line-height: 1.5;
+        }
+
+        .header {
+            background: #1d1d1f;
+            color: white;
+            padding: 24px 32px;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 2px 20px rgba(0,0,0,0.15);
+        }
+
+        .header-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 16px;
+        }
+
+        .header h1 {
+            font-size: 22px;
+            font-weight: 600;
+            letter-spacing: -0.3px;
+        }
+
+        .header .agent-count {
+            font-size: 14px;
+            color: #86868b;
+            font-weight: 400;
+        }
+
+        .search-bar {
+            width: 100%;
+            padding: 10px 16px;
+            border-radius: 10px;
+            border: 1px solid #424245;
+            background: #2d2d30;
+            color: white;
+            font-size: 15px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .search-bar::placeholder { color: #86868b; }
+        .search-bar:focus { border-color: #0071e3; }
+
+        .filters-panel {
+            background: white;
+            border-bottom: 1px solid #e5e5e7;
+            padding: 16px 32px;
+            position: sticky;
+            top: 88px;
+            z-index: 99;
+        }
+
+        .filters-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 14px;
+        }
+
+        .filters-title {
+            font-size: 13px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            color: #1d1d1f;
+        }
+
+        .clear-filters {
+            padding: 6px 16px;
+            border-radius: 20px;
+            border: 1.5px solid #d2d2d7;
+            background: white;
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            color: #ff3b30;
+            transition: all 0.2s;
+        }
+
+        .clear-filters:hover {
+            border-color: #ff3b30;
+            background: #fff5f5;
+        }
+
+        .filter-row { margin-bottom: 12px; }
+        .filter-row:last-child { margin-bottom: 0; }
+
+        .filter-label {
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            color: #86868b;
+            margin-bottom: 8px;
+        }
+
+        .filter-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+
+        .pill {
+            padding: 6px 14px;
+            border-radius: 20px;
+            border: 1.5px solid #d2d2d7;
+            background: white;
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            user-select: none;
+            white-space: nowrap;
+        }
+
+        .pill:hover { border-color: #0071e3; color: #0071e3; }
+
+        .pill.active {
+            background: #0071e3;
+            border-color: #0071e3;
+            color: white;
+        }
+
+        .pill.active:hover { background: #0062c4; }
+
+        .layout { display: flex; min-height: calc(100vh - 200px); }
+
+        .sidebar {
+            width: 280px;
+            min-width: 280px;
+            background: white;
+            border-right: 1px solid #e5e5e7;
+            padding: 16px 0;
+            position: sticky;
+            top: 200px;
+            height: calc(100vh - 200px);
+            overflow-y: auto;
+        }
+
+        .sidebar-section-title {
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            color: #86868b;
+            padding: 16px 24px 8px;
+        }
+
+        .sidebar-item {
+            padding: 10px 24px;
+            font-size: 13px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            transition: all 0.15s;
+            border-left: 3px solid transparent;
+        }
+
+        .sidebar-item:hover { background: #f5f5f7; }
+
+        .sidebar-item.active {
+            background: #f0f5ff;
+            border-left-color: #0071e3;
+            color: #0071e3;
+            font-weight: 600;
+        }
+
+        .sidebar-item.mapped { background: #fafbff; }
+
+        .sidebar-item .cat-icon { margin-right: 8px; font-size: 14px; }
+
+        .sidebar-item .cat-label {
+            flex: 1;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .sidebar-item .cat-count {
+            background: #f5f5f7;
+            border-radius: 10px;
+            padding: 2px 8px;
+            font-size: 11px;
+            font-weight: 600;
+            color: #86868b;
+            min-width: 28px;
+            text-align: center;
+        }
+
+        .sidebar-item.active .cat-count {
+            background: #0071e3;
+            color: white;
+        }
+
+        .sidebar-divider {
+            height: 1px;
+            background: #e5e5e7;
+            margin: 12px 24px;
+        }
+
+        .main { flex: 1; padding: 24px 32px; }
+
+        .results-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+        }
+
+        .results-header h2 { font-size: 20px; font-weight: 600; }
+        .results-count { font-size: 14px; color: #86868b; }
+
+        .agents-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+            gap: 16px;
+        }
+
+        .agent-card {
+            background: white;
+            border-radius: 14px;
+            padding: 20px;
+            border: 1px solid #e5e5e7;
+            transition: all 0.2s;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .agent-card:hover {
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+            transform: translateY(-2px);
+        }
+
+        .card-header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            margin-bottom: 4px;
+            gap: 8px;
+        }
+
+        .card-title {
+            font-size: 15px;
+            font-weight: 600;
+            color: #1d1d1f;
+            line-height: 1.3;
+            flex: 1;
+        }
+
+        .card-badges { display: flex; gap: 4px; flex-shrink: 0; }
+
+        .source-badge {
+            padding: 3px 10px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .source-badge.agent-hub {
+            background: #f3e8fd;
+            color: #7b2cbf;
+        }
+
+        .source-badge.vml-catalog {
+            background: #fff3e0;
+            color: #e65100;
+        }
+
+        .card-description {
+            font-size: 13px;
+            color: #6e6e73;
+            line-height: 1.5;
+            flex: 1;
+            margin-bottom: 14px;
+        }
+
+        .card-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+
+        .tag {
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 500;
+        }
+
+        .tag.category-tag { background: #f5f5f7; color: #6e6e73; }
+        .tag.role-tag { background: #fef3e2; color: #b36b00; }
+
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 200;
+            justify-content: center;
+            align-items: center;
+            padding: 32px;
+        }
+
+        .modal-overlay.visible { display: flex; }
+
+        .modal {
+            background: white;
+            border-radius: 18px;
+            max-width: 600px;
+            width: 100%;
+            max-height: 80vh;
+            overflow-y: auto;
+            padding: 32px;
+            position: relative;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 16px; right: 16px;
+            width: 32px; height: 32px;
+            border-radius: 50%;
+            border: none;
+            background: #f5f5f7;
+            font-size: 18px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-close:hover { background: #e5e5e7; }
+
+        .modal h2 {
+            font-size: 22px;
+            font-weight: 700;
+            margin-bottom: 6px;
+            padding-right: 40px;
+        }
+
+        .modal-meta {
+            display: flex;
+            gap: 6px;
+            margin-bottom: 8px;
+            flex-wrap: wrap;
+        }
+
+        .modal .modal-former-name {
+            font-size: 12px;
+            color: #86868b;
+            margin-bottom: 16px;
+            font-style: italic;
+        }
+
+        .modal .modal-description {
+            font-size: 15px;
+            color: #424245;
+            line-height: 1.6;
+            margin-bottom: 24px;
+        }
+
+        .modal-section { margin-bottom: 16px; }
+
+        .modal-section-label {
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            color: #86868b;
+            margin-bottom: 8px;
+        }
+
+        .modal-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+
+        .modal-tag {
+            padding: 4px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .modal-tag.cat { background: #f5f5f7; color: #424245; }
+        .modal-tag.role { background: #fef3e2; color: #b36b00; }
+        .modal-tag.moment { background: #f3e8fd; color: #7b2cbf; }
+        .modal-tag.source-hub { background: #f3e8fd; color: #7b2cbf; }
+        .modal-tag.source-vml { background: #fff3e0; color: #e65100; }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #86868b;
+        }
+
+        .empty-state .empty-icon { font-size: 48px; margin-bottom: 16px; }
+
+        .empty-state h3 {
+            font-size: 18px;
+            color: #1d1d1f;
+            margin-bottom: 8px;
+        }
+
+        .active-filters-summary {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 4px;
+        }
+
+        .active-filter-chip {
+            font-size: 11px;
+            padding: 2px 8px;
+            border-radius: 4px;
+            background: #e3f2fd;
+            color: #1565c0;
+        }
+
+        @media (max-width: 900px) {
+            .sidebar { display: none; }
+            .main { padding: 16px; }
+            .agents-grid { grid-template-columns: 1fr; }
+            .header { padding: 16px; }
+            .filters-panel { padding: 12px 16px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <div class="header-top">
+        <h1>WPP Open Agent Catalog <span class="agent-count" id="totalCount"></span></h1>
+    </div>
+    <input type="text" class="search-bar" id="searchBar" placeholder="Search agents by name or description…">
+</div>
+
+<div class="filters-panel">
+    <div class="filters-header">
+        <span class="filters-title">Filters</span>
+        <button class="clear-filters" id="clearAll">✕ Clear all filters</button>
+    </div>
+    <div class="filter-row">
+        <div class="filter-label">👤 I am a…</div>
+        <div class="filter-pills" id="rolePills"></div>
+    </div>
+    <div class="filter-row">
+        <div class="filter-label">💡 I'm currently…</div>
+        <div class="filter-pills" id="momentPills"></div>
+    </div>
+</div>
+
+<div class="layout">
+    <div class="sidebar" id="sidebar"></div>
+    <div class="main">
+        <div class="results-header">
+            <div>
+                <h2 id="resultsTitle">All Agents</h2>
+                <div class="active-filters-summary" id="activeFiltersSummary"></div>
+            </div>
+            <span class="results-count" id="resultsCount"></span>
+        </div>
+        <div class="agents-grid" id="agentsGrid"></div>
+    </div>
+</div>
+
+<div class="modal-overlay" id="modalOverlay">
+    <div class="modal" id="modal">
+        <button class="modal-close" id="modalClose">✕</button>
+        <h2 id="modalTitle"></h2>
+        <div class="modal-meta" id="modalMeta"></div>
+        <div class="modal-former-name" id="modalFormerName"></div>
+        <div class="modal-description" id="modalDescription"></div>
+        <div class="modal-section">
+            <div class="modal-section-label">Category</div>
+            <div class="modal-tags" id="modalCategory"></div>
+        </div>
+        <div class="modal-section">
+            <div class="modal-section-label">Roles</div>
+            <div class="modal-tags" id="modalRoles"></div>
+        </div>
+        <div class="modal-section">
+            <div class="modal-section-label">Moments</div>
+            <div class="modal-tags" id="modalMoments"></div>
+        </div>
+        <div class="modal-section">
+            <div class="modal-section-label">Source</div>
+            <div class="modal-tags" id="modalSource"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+const CATEGORIES = [
+    { id:"research", label:"Research & Intelligence", icon:"🔬", order:1 },
+    { id:"strategy", label:"Strategy & Frameworks", icon:"🧭", order:2 },
+    { id:"audience", label:"Audience & Personas", icon:"🎯", order:3 },
+    { id:"creative", label:"Creative & Content", icon:"✍️", order:4 },
+    { id:"reporting", label:"Reporting & Summarization", icon:"📊", order:5 },
+    { id:"media", label:"Performance Marketing & Media", icon:"📈", order:6 },
+    { id:"seo", label:"SEO", icon:"🔍", order:7 },
+    { id:"pitches", label:"Pitches, Proposals & BD", icon:"💼", order:8 },
+    { id:"operations", label:"Internal Operations & HR", icon:"🏢", order:9 },
+    { id:"utility", label:"Utility & Platform Tools", icon:"🧰", order:10 },
+    { id:"enterprise", label:"VML Enterprise Solutions", icon:"🏗️", order:11 },
+    { id:"commerce", label:"Commerce & Retail Media", icon:"🛒", order:12 },
+    { id:"health-hcp", label:"Health – HCP Specialty Personas", icon:"🏥", order:13 },
+    { id:"health-pitch", label:"Health – Pitches & Proposals", icon:"🏥", order:14 },
+    { id:"health-ops", label:"Health – Operations & Knowledge", icon:"🏥", order:15 }
+];
+
+const ROLES = [
+    { id:"strategist", label:"Strategist" },
+    { id:"creative", label:"Creative" },
+    { id:"media", label:"Media / Performance" },
+    { id:"account", label:"Account Lead" },
+    { id:"operations", label:"Operations / PM" },
+    { id:"technology", label:"Technology" },
+    { id:"health", label:"Health / Pharma" },
+    { id:"new-business", label:"New Business / Pitches" },
+    { id:"hr", label:"HR / People" }
+];
+
+const MOMENTS = [
+    { id:"researching", label:"Researching", icon:"🔎" },
+    { id:"planning", label:"Planning", icon:"📋" },
+    { id:"creating", label:"Creating", icon:"🎨" },
+    { id:"reporting", label:"Reporting", icon:"📊" },
+    { id:"pitching", label:"Pitching", icon:"🎤" }
+];
+
+const ROLE_MAP = {
+    'strategist': ['research','strategy','audience'],
+    'creative':   ['creative'],
+    'media':      ['media','seo'],
+    'account':    ['pitches','operations','reporting'],
+    'operations': ['pitches','operations','reporting'],
+    'technology': ['enterprise'],
+    'health':     ['health-hcp','health-pitch','health-ops'],
+    'new-business':['pitches'],
+    'hr':         ['operations']
+};
+
+const MOMENT_MAP = {
+    'researching': ['research'],
+    'planning':    ['pitches','operations','reporting'],
+    'creating':    ['creative'],
+    'reporting':   ['reporting'],
+    'pitching':    ['pitches']
+};
+
+const COMBO_MAP = {
+    'strategist+researching': ['strategy'],
+    'creative+creating':      ['creative']
+};
+
+const AGENTS = [
+    { id:"deep-research-agent", name:"Deep Research Agent", description:"Autonomous virtual research team; transforms a single question into a comprehensive, multi-perspective intelligence report in minutes.", category:"research", roles:["strategist","account","new-business"], moments:["researching"], complexity:"deep", former_name:null, source:"Agent Hub" },
+    { id:"quick-research-agent", name:"Quick Research Agent", description:"Automates multiple search cycles to gather information on any topic, opportunity, or idea; delivers a consolidated summary report.", category:"research", roles:["strategist","account","media","creative"], moments:["researching"], complexity:"quick", former_name:"Rapid Web Research", source:"Agent Hub" },
+    { id:"academic-paper-summary-agent", name:"Academic Paper Summary Agent", description:"Extracts core objectives, findings, and methodology from research papers; translates complex formulas into plain English with a PowerPoint slide outline.", category:"research", roles:["strategist","health"], moments:["researching"], complexity:"quick", former_name:"Academic Research Summary", source:"Agent Hub" },
+    { id:"community-intelligence-agent", name:"Community Intelligence Agent", description:"Applies anthropological frameworks to decode unwritten rules, slang, and values of niche subcultures for engagement strategy.", category:"research", roles:["strategist","creative"], moments:["researching"], complexity:"deep", former_name:"Community Intelligence", source:"Agent Hub" },
+    { id:"google-trends-analyst-agent", name:"Google Trends Analyst Agent", description:"Organises Google Trends keyword exports into logical groups with relative scoring and seasonal peaks.", category:"research", roles:["strategist","media"], moments:["researching"], complexity:"quick", former_name:"Google Trends Analysis", source:"Agent Hub" },
+    { id:"news-summary-agent", name:"News Summary Agent", description:"Condenses articles into punchy headlines and 100-word summaries with a dedicated industry viewpoint.", category:"research", roles:["strategist","account","creative"], moments:["researching"], complexity:"quick", former_name:"Team News Story Insights", source:"Agent Hub" },
+    { id:"brand-analytics-agent", name:"Brand Analytics Agent", description:"Unlocks 30 years of proprietary BAV data — over 17 billion data points — to diagnose equity, map competitors, and build brand narratives.", category:"research", roles:["strategist","account","new-business"], moments:["researching","planning"], complexity:"deep", former_name:null, source:"Agent Hub" },
+    { id:"strategic-signals-agent", name:"Strategic Signals Agent", description:"Interrogates data to separate critical signals from creative outliers to fuel breakthrough thinking.", category:"research", roles:["strategist","creative"], moments:["researching"], complexity:"deep", former_name:null, source:"Agent Hub" },
+    { id:"vertical-consultant", name:"Vertical Consultant", description:"Expert in client intelligence analysis across verticals; produces research reports with maturity assessment, competitive positioning, and opportunities.", category:"research", roles:["strategist","account","new-business"], moments:["researching","pitching"], complexity:"deep", former_name:null, source:"VML Agent Catalog" },
+    { id:"quick-swot-agent", name:"Quick SWOT Agent", description:"Performs web research to construct a 3×3 SWOT analysis with actionable leverage points.", category:"strategy", roles:["strategist","account"], moments:["planning"], complexity:"quick", former_name:"SWOT Analysis", source:"Agent Hub" },
+    { id:"quick-pestle-agent", name:"Quick PESTLE Agent", description:"Real-time PESTLE analysis using web search; delivers 18 actionable forces with growth challenges and opportunities.", category:"strategy", roles:["strategist","account"], moments:["planning"], complexity:"quick", former_name:"Growth Context Researcher", source:"Agent Hub" },
+    { id:"quick-ansoff-matrix-agent", name:"Quick Ansoff Matrix Agent", description:"Applies the Ansoff framework to brainstorm expansion strategies across four growth quadrants.", category:"strategy", roles:["strategist","account"], moments:["planning"], complexity:"quick", former_name:"Ansoff Growth Model", source:"Agent Hub" },
+    { id:"quick-category-entry-points-agent", name:"Quick Category Entry Points Agent", description:"Maps buying triggers across the 'Why, When, and Where' dimensions for target audiences.", category:"strategy", roles:["strategist","media"], moments:["planning"], complexity:"quick", former_name:"Category Entry Points", source:"Agent Hub" },
+    { id:"quick-category-rules-agent", name:"Quick Category Rules Agent", description:"Surfaces AI-generated category rules and entry points using established planning frameworks.", category:"strategy", roles:["strategist"], moments:["planning"], complexity:"quick", former_name:"Category Rules", source:"Agent Hub" },
+    { id:"quick-competitive-review-agent", name:"Quick Competitive Review Agent", description:"Drafts a comparative analysis table evaluating a brand against key rivals across pricing, features, and differentiators.", category:"strategy", roles:["strategist","account","new-business"], moments:["planning","pitching"], complexity:"quick", former_name:"Competitor Analysis", source:"Agent Hub" },
+    { id:"quick-value-prop-agent", name:"Quick Value Prop Agent", description:"Uses the 'Mad Lib' framework to draft a structured value proposition statement.", category:"strategy", roles:["strategist","creative"], moments:["planning"], complexity:"quick", former_name:"Value Proposition Statement", source:"Agent Hub" },
+    { id:"quick-eyal-growth-loops-agent", name:"Quick Eyal Growth Loops Agent", description:"Applies Nir Eyal's 'Hooked' framework to model potential habit-forming engagement cycles.", category:"strategy", roles:["strategist","technology"], moments:["planning"], complexity:"quick", former_name:null, source:"Agent Hub" },
+    { id:"behavioural-science-agent", name:"Behavioural Science Agent", description:"Access Ogilvy's Behavioural Science expertise to understand hidden psychological drivers of human behaviour.", category:"strategy", roles:["strategist","creative"], moments:["planning","creating"], complexity:"deep", former_name:null, source:"Agent Hub" },
+    { id:"strategic-narrative-agent", name:"Strategic Narrative Agent", description:"Transforms mountains of research and analysis into a single, compelling, well-structured report.", category:"strategy", roles:["strategist","account"], moments:["planning","pitching"], complexity:"deep", former_name:"Strategic Insight Distiller", source:"Agent Hub" },
+    { id:"account-growth-strategist", name:"Account Growth Strategist", description:"Conducts account interviews, identifies growth barriers, and generates a personalised 90-day growth strategy.", category:"strategy", roles:["account","strategist"], moments:["planning"], complexity:"deep", former_name:null, source:"VML Agent Catalog" },
+    { id:"strategic-risk-challenger", name:"Strategic Risk Challenger", description:"Gives critical feedback on strategies.", category:"strategy", roles:["strategist","account"], moments:["planning"], complexity:"quick", former_name:null, source:"VML Agent Catalog" },
+    { id:"persona-creation-agent", name:"Persona Creation Agent", description:"Simulates a UX strategist to flesh out customer archetypes including demographics, needs, barriers, and buying journeys.", category:"audience", roles:["strategist","creative","media"], moments:["researching","planning"], complexity:"quick", former_name:"Audience Personas", source:"Agent Hub" },
+    { id:"quick-audience-segmentation-agent", name:"Quick Audience Segmentation Agent", description:"Proposes distinct customer segments with Segment Names, Goals, Targeting Moments, and Key Messages.", category:"audience", roles:["strategist","media"], moments:["planning"], complexity:"quick", former_name:null, source:"Agent Hub" },
+    { id:"storytelling-agent", name:"Storytelling Agent", description:"Reimagines presentations, case studies, or proposals as stories with genre selection and multiple plot outlines.", category:"creative", roles:["creative","strategist","new-business"], moments:["creating"], complexity:"deep", former_name:"Storyteller", source:"Agent Hub" },
+    { id:"ideas-exploder", name:"Ideas Exploder", description:"Deep exploration agent that takes a topic, brief, or challenge and explores a range of creative territories.", category:"creative", roles:["creative","strategist"], moments:["creating","planning"], complexity:"deep", former_name:null, source:"Agent Hub" },
+    { id:"analogies-agent", name:"Analogies Agent", description:"Finds parallel solutions from the wider world to spark fresh thinking on any problem.", category:"creative", roles:["creative","strategist"], moments:["creating","planning"], complexity:"quick", former_name:null, source:"Agent Hub" },
+    { id:"storyboarder-46", name:"Storyboarder 4.6", description:"Transforms scripts into consistent, marker-style storyboards with locked character and background details for visual continuity.", category:"creative", roles:["creative"], moments:["creating"], complexity:"deep", former_name:null, source:"VML Agent Catalog" },
+    { id:"idris-storyboard-illustrator", name:"Idris the Storyboard Illustrator", description:"Go-to storyboard illustrator for visual development.", category:"creative", roles:["creative"], moments:["creating"], complexity:"deep", former_name:null, source:"VML Agent Catalog" },
+    { id:"training-content-agent", name:"Training Content Agent", description:"Orchestrates multiple AI specialists to produce a detailed, print-ready learning package with lessons, activities, and assessments.", category:"creative", roles:["operations","hr"], moments:["creating"], complexity:"deep", former_name:null, source:"Agent Hub" },
+    { id:"ui-design-feedback-agent", name:"UI Design Feedback Agent", description:"Audits interface designs against frameworks like Nielsen's Heuristics or Gestalt Principles.", category:"creative", roles:["creative","technology"], moments:["creating"], complexity:"quick", former_name:null, source:"Agent Hub" },
+    { id:"automation-readiness-agent", name:"Automation Readiness Agent", description:"Audits designs and assets to pinpoint blockers, enforce modularity, and ensure campaigns scale in production.", category:"creative", roles:["creative","operations"], moments:["creating"], complexity:"deep", former_name:null, source:"Agent Hub" },
+    { id:"brand-experience-content-marketing", name:"Brand Experience - Content Marketing", description:"Content Marketing expert inside VML.", category:"creative", roles:["creative","strategist"], moments:["planning","creating"], complexity:"deep", former_name:null, source:"VML Agent Catalog" },
+    { id:"paid-search-reporting-agent", name:"Paid Search Reporting Agent", description:"Multi-agent system that digests PPC platform data into consolidated, client-ready reports with data-backed insights.", category:"reporting", roles:["media"], moments:["reporting"], complexity:"deep", former_name:"Paid Search Weekly Client Insights", source:"Agent Hub" },
+    { id:"social-reporting-agent", name:"Social Reporting Agent", description:"Parses campaign spreadsheets/screenshots into structured performance reports with headlines, observations, and recommendations.", category:"reporting", roles:["media"], moments:["reporting"], complexity:"quick", former_name:null, source:"Agent Hub" },
+    { id:"affiliate-reporting-agent", name:"Affiliate Reporting Agent", description:"Constructs affiliate performance narratives where language automatically adapts to positive or negative trends.", category:"reporting", roles:["media"], moments:["reporting"], complexity:"quick", former_name:"Affiliate Report Creator", source:"Agent Hub" },
+    { id:"vantage-analysis-agent", name:"Vantage Analysis Agent", description:"Analyses Vantage reports and QBRs to uncover the true state of client relationships with evidence-based recommendations.", category:"reporting", roles:["account","strategist"], moments:["reporting"], complexity:"deep", former_name:"Vantage Consultant", source:"Agent Hub" },
+    { id:"wip-summary-agent", name:"WIP Summary Agent", description:"Analyses work-in-progress documents to track changes over time; generates a dynamic WIP table and summary.", category:"reporting", roles:["operations","account"], moments:["reporting"], complexity:"quick", former_name:null, source:"Agent Hub" },
+    { id:"ppc-wip-writeup", name:"PPC - Work in Progress write-up", description:"Summarises PPC work-in-progress documents into a dynamic WIP table with simple or detailed options.", category:"reporting", roles:["media"], moments:["reporting"], complexity:"quick", former_name:null, source:"Agent Hub" },
+    { id:"tldr-summary-agent", name:"TL;DR Summary Agent", description:"Restructures text using the MECE principle to deliver surgically precise summaries with key quotes.", category:"reporting", roles:["strategist","account","creative","media","operations","technology","health","new-business","hr"], moments:["researching","reporting"], complexity:"quick", former_name:null, source:"Agent Hub" },
+    { id:"knowledge-consolidation-agent", name:"Knowledge Consolidation Agent", description:"Extracts and consolidates information from uploaded PDFs into a single master document optimised for AI ingestion.", category:"reporting", roles:["strategist","operations"], moments:["researching"], complexity:"deep", former_name:null, source:"Agent Hub" },
+    { id:"quick-paid-social-strategy-agent", name:"Quick Paid Social Strategy Agent", description:"Acts as a Paid Social planner; breaks down briefs and synthesises research into a structured draft campaign report.", category:"media", roles:["media"], moments:["planning"], complexity:"quick", former_name:null, source:"Agent Hub" },
+    { id:"commerce-keyword-generator", name:"Commerce Keyword Generator", description:"Generates positive or negative keyword lists for commerce campaigns based on brand portfolio and competitor inputs.", category:"media", roles:["media"], moments:["planning","creating"], complexity:"quick", former_name:null, source:"Agent Hub" },
+    { id:"publisher-voucher-agent", name:"Publisher Voucher Agent", description:"Formats standardised voucher distribution briefing emails with accurate codes, terms, and dates.", category:"media", roles:["media"], moments:["creating"], complexity:"quick", former_name:"Publisher Voucher Code Brief", source:"Agent Hub" },
+    { id:"affiliate-business-case-agent", name:"Affiliate Business Case Agent", description:"Builds structured, professional partnership proposal emails from affiliate details, revenue forecasts, and commercial terms.", category:"media", roles:["media","account"], moments:["pitching","creating"], complexity:"quick", former_name:"Business Analysis Template Creator", source:"Agent Hub" },
+    { id:"seo-content-grading-agent", name:"SEO Content Grading Agent", description:"Audits content against Google's Helpful Content guidelines with specific recommendations for improvement.", category:"seo", roles:["media","creative"], moments:["creating"], complexity:"quick", former_name:"SEO Helpful Content Evaluator", source:"Agent Hub" },
+    { id:"seo-brand-voice-agent", name:"SEO Brand Voice Agent", description:"Reviews copy examples to identify specific traits in tone, personality, and sentence structure.", category:"seo", roles:["media","creative"], moments:["planning"], complexity:"quick", former_name:"SEO Tone of Voice and Style Guide Generator", source:"Agent Hub" },
+    { id:"seo-tov-style-guide-generator", name:"SEO - Tone of Voice and Style Guide Generator", description:"Generates a condensed style guide from example copy for use with generation templates.", category:"seo", roles:["media","creative"], moments:["creating"], complexity:"quick", former_name:null, source:"Agent Hub" },
+    { id:"seo-client-response-agent", name:"SEO Client Response Agent", description:"Acts as a digital marketing mentor, reviewing draft work against briefs with constructive critique and coaching questions.", category:"seo", roles:["media"], moments:["creating","reporting"], complexity:"quick", former_name:"SEO Client Response Feedback", source:"Agent Hub" },
+    { id:"seo-digital-award-entry-expert", name:"SEO - Digital Award Entry Expert", description:"Provides feedback and recommendations for SEO digital award entries.", category:"seo", roles:["media"], moments:["creating","pitching"], complexity:"quick", former_name:null, source:"Agent Hub" },
+    { id:"pitch-provocateur-agent", name:"Pitch Provocateur Agent", description:"Stress-tests pitches against real-world standards with web research, quality scoring, and actionable improvements.", category:"pitches", roles:["new-business","strategist","account"], moments:["pitching"], complexity:"deep", former_name:"Critical Pitch Provocateur", source:"Agent Hub" },
+    { id:"effectiveness-case-builder", name:"Effectiveness Case Builder", description:"Crafts stronger effectiveness award entries using WPP's most experienced strategists' collective wisdom.", category:"pitches", roles:["strategist","new-business"], moments:["creating","pitching"], complexity:"deep", former_name:null, source:"Agent Hub" },
+    { id:"effectiveness-case-jury", name:"Effectiveness Case Jury", description:"Stress-tests effectiveness entries against juror personas to predict how they'd stack up in judging.", category:"pitches", roles:["strategist","new-business"], moments:["pitching"], complexity:"deep", former_name:null, source:"Agent Hub" },
+    { id:"case-study-builder", name:"Case Study Builder", description:"Crafts compelling case studies for VML creative campaigns used in pitch material.", category:"pitches", roles:["new-business","creative","account"], moments:["creating","pitching"], complexity:"deep", former_name:null, source:"VML Agent Catalog" },
+    { id:"vml-rfi-agent", name:"VML RFI Agent", description:"Generates RFI responses aligned with VML's brand voice.", category:"pitches", roles:["new-business","account"], moments:["pitching"], complexity:"deep", former_name:null, source:"VML Agent Catalog" },
+    { id:"wpp-rfi-agent", name:"WPP RFI Agent", description:"Generates clear, consistent responses to RFIs, answering as WPP.", category:"pitches", roles:["new-business","account"], moments:["pitching"], complexity:"deep", former_name:null, source:"VML Agent Catalog" },
+    { id:"vml-offerings-agent", name:"VML Offerings Agent", description:"Outlines VML's offerings and the experts associated.", category:"pitches", roles:["new-business","account","strategist"], moments:["pitching","researching"], complexity:"quick", former_name:null, source:"VML Agent Catalog" },
+    { id:"enterprise-solutions-case-study-orchestrator", name:"Enterprise Solutions EMEA - Case Study Orchestrator", description:"Searches technology case studies by technology, vertical, theme, or keyword.", category:"pitches", roles:["new-business","technology"], moments:["pitching","researching"], complexity:"quick", former_name:null, source:"VML Agent Catalog" },
+    { id:"wpp-policy-book-agent", name:"WPP Policy Book Agent", description:"Answers questions about WPP policies with concise responses and document references.", category:"operations", roles:["strategist","account","creative","media","operations","technology","health","new-business","hr"], moments:["researching"], complexity:"quick", former_name:null, source:"Agent Hub" },
+    { id:"wpp-privacy-security-charter-agent", name:"WPP Privacy & Security Charter Agent", description:"Assists with questions relating to the WPP Data Privacy & Security Charter.", category:"operations", roles:["strategist","account","creative","media","operations","technology","health","new-business","hr"], moments:["researching"], complexity:"quick", former_name:null, source:"Agent Hub" },
+    { id:"procurement-support-agent", name:"Procurement Support Agent", description:"First-line procurement support; routes requests to specialist agents and escalates to procurement contacts.", category:"operations", roles:["strategist","account","creative","media","operations","technology","health","new-business","hr"], moments:["researching"], complexity:"quick", former_name:null, source:"Agent Hub" },
+    { id:"smart-objective-agent", name:"SMART Objective Agent", description:"Refines job objectives using the S.M.A.R.T. framework with metrics, timelines, and role-specific relevance.", category:"operations", roles:["strategist","account","creative","media","operations","technology","health","new-business","hr"], moments:["planning"], complexity:"quick", former_name:null, source:"Agent Hub" },
+    { id:"cbl-na-career-advisor", name:"C&BL NA Career Advisor", description:"Career advisor for C&BL NA team on progression and responsibilities.", category:"operations", roles:["hr"], moments:["planning"], complexity:"quick", former_name:null, source:"VML Agent Catalog" },
+    { id:"wpp-open-faq-agent", name:"WPP Open FAQ Agent", description:"Quick answers for all things WPP Open — how it works, how to explain it to clients.", category:"operations", roles:["strategist","account","creative","media","operations","technology","health","new-business","hr"], moments:["researching"], complexity:"quick", former_name:null, source:"VML Agent Catalog" },
+    { id:"spelling-grammar-style-agent", name:"Spelling, Grammar & Style Agent", description:"Corrects spelling and grammatical errors to improve readability and professionalism.", category:"utility", roles:["strategist","account","creative","media","operations","technology","health","new-business","hr"], moments:["creating"], complexity:"quick", former_name:null, source:"Agent Hub" },
+    { id:"document-engine", name:"Document Engine", description:"Creates professional PPTX and DOCX from any content; supports brand themes, multiple document types, and persona-driven styles.", category:"utility", roles:["strategist","account","creative","media","operations","technology","health","new-business","hr"], moments:["creating"], complexity:"deep", former_name:null, source:"VML Agent Catalog" },
+    { id:"document-converter", name:"Document converter", description:"Converts PDF, DOCX, and XLSX files into clean, well-structured markdown.", category:"utility", roles:["strategist","account","creative","media","operations","technology","health","new-business","hr"], moments:["creating"], complexity:"quick", former_name:null, source:"VML Agent Catalog" },
+    { id:"agent-builder-assistant", name:"Agent Builder Assistant", description:"Guides users through building new agents, writing prompts, and using Agent Builder features.", category:"utility", roles:["strategist","account","creative","media","operations","technology","health","new-business","hr"], moments:["creating"], complexity:"deep", former_name:null, source:"VML Agent Catalog" },
+    { id:"field-guide-assistant", name:"Field Guide Assistant", description:"Converts legacy content to Field Guide template or evaluates drafts for clarity and consistency.", category:"utility", roles:["strategist","account","creative","media","operations","technology","health","new-business","hr"], moments:["creating"], complexity:"quick", former_name:null, source:"VML Agent Catalog" },
+    { id:"commerce-commerce-platforms", name:"Commerce - Commerce Platforms", description:"Commerce Platforms expert within VML Enterprise Solutions.", category:"enterprise", roles:["technology","account","new-business"], moments:["researching","pitching"], complexity:"deep", former_name:null, source:"VML Agent Catalog" },
+    { id:"commerce-marketplaces-eretail", name:"Commerce - Marketplaces & E-Retail", description:"Marketplaces & E-Retail expert within VML Enterprise Solutions.", category:"enterprise", roles:["technology","account","new-business"], moments:["researching","pitching"], complexity:"deep", former_name:null, source:"VML Agent Catalog" },
+    { id:"commerce-omni-channel", name:"Commerce - Omni-channel Commerce", description:"Omni-Channel Commerce expert within VML Enterprise Solutions.", category:"enterprise", roles:["technology","account","new-business"], moments:["researching","pitching"], complexity:"deep", former_name:null, source:"VML Agent Catalog" },
+    { id:"consulting-growth", name:"Consulting - Growth Consulting", description:"Growth Consulting expert within VML Enterprise Solutions.", category:"enterprise", roles:["strategist","account","new-business"], moments:["researching","pitching"], complexity:"deep", former_name:null, source:"VML Agent Catalog" },
+    { id:"consulting-insights-analytics", name:"Consulting - Insights, Analytics & Research", description:"Insights, Analytics & Research expert within VML Enterprise Solutions.", category:"enterprise", roles:["strategist","account","new-business"], moments:["researching","pitching"], complexity:"deep", former_name:null, source:"VML Agent Catalog" },
+    { id:"consulting-marketing-effectiveness", name:"Consulting - Marketing Effectiveness & Optimization", description:"Marketing Effectiveness & Optimization expert within VML Enterprise Solutions.", category:"enterprise", roles:["strategist","account","new-business"], moments:["researching","pitching"], complexity:"deep", former_name:null, source:"VML Agent Catalog" },
+    { id:"consulting-transformation", name:"Consulting - Transformation Consulting", description:"Transformation Consulting expert within VML Enterprise Solutions.", category:"enterprise", roles:["strategist","account","new-business"], moments:["researching","pitching"], complexity:"deep", former_name:null, source:"VML Agent Catalog" },
+    { id:"cx-crm-loyalty", name:"Customer Experience - CRM & Loyalty", description:"CRM & Loyalty expert within VML Enterprise Solutions.", category:"enterprise", roles:["strategist","technology","new-business"], moments:["researching","pitching"], complexity:"deep", former_name:null, source:"VML Agent Catalog" },
+    { id:"cx-transformation", name:"Customer Experience - CX Transformation", description:"Expert in orchestrating CX transformations including growth strategies, customer journeys, and service models.", category:"enterprise", roles:["strategist","technology","new-business"], moments:["researching","pitching"], complexity:"deep", former_name:null, source:"VML Agent Catalog" },
+    { id:"cx-digital-products", name:"Customer Experience - Digital Products & Platform", description:"Expert in building digital products — mobile apps, websites, and emerging experiences.", category:"enterprise", roles:["technology","creative","new-business"], moments:["researching","pitching"], complexity:"deep", former_name:null, source:"VML Agent Catalog" },
+    { id:"cx-personalization", name:"Customer Experience - Personalization at Scale", description:"Personalization at Scale expert within VML Enterprise Solutions.", category:"enterprise", roles:["strategist","technology","new-business"], moments:["researching","pitching"], complexity:"deep", former_name:null, source:"VML Agent Catalog" },
+    { id:"tech-ai-operating-models", name:"Tech Transformation - AI-driven Operating Models", description:"AI-driven Operating Models expert within VML Enterprise Solutions.", category:"enterprise", roles:["technology","new-business"], moments:["researching","pitching"], complexity:"deep", former_name:null, source:"VML Agent Catalog" },
+    { id:"tech-content-value-chain", name:"Tech Transformation - Content Value Chain", description:"Content Value Chain expert within VML Enterprise Solutions.", category:"enterprise", roles:["technology","creative","new-business"], moments:["researching","pitching"], complexity:"deep", former_name:null, source:"VML Agent Catalog" },
+    { id:"tech-data-enablement", name:"Tech Transformation - Data Build & Enablement", description:"Data Build & Enablement expert within VML Enterprise Solutions.", category:"enterprise", roles:["technology","new-business"], moments:["researching","pitching"], complexity:"deep", former_name:null, source:"VML Agent Catalog" },
+    { id:"tech-modernization", name:"Tech Transformation - Technology Modernization", description:"Technology Modernization expert within VML Enterprise Solutions.", category:"enterprise", roles:["technology","new-business"], moments:["researching","pitching"], complexity:"deep", former_name:null, source:"VML Agent Catalog" },
+    { id:"amazon-commerce-agent", name:"Amazon Commerce Agent", description:"Insights into Amazon's advertising ecosystem and commerce solutions.", category:"commerce", roles:["media","account"], moments:["researching","planning"], complexity:"quick", former_name:null, source:"VML Agent Catalog" },
+    { id:"bjs-commerce-agent", name:"BJ's Commerce Agent", description:"BJ's creative specifications and advertising standards.", category:"commerce", roles:["media","account"], moments:["researching","planning"], complexity:"quick", former_name:null, source:"VML Agent Catalog" },
+    { id:"costco-commerce-agent", name:"Costco Commerce Agent", description:"Retail commerce insights for Costco.", category:"commerce", roles:["media","account"], moments:["researching","planning"], complexity:"quick", former_name:null, source:"VML Agent Catalog" },
+    { id:"cvs-commerce-agent", name:"CVS Commerce Agent", description:"CVS marketing ecosystem, creative specifications, and media capabilities.", category:"commerce", roles:["media","account"], moments:["researching","planning"], complexity:"quick", former_name:null, source:"VML Agent Catalog" },
+    { id:"family-dollar-commerce-agent", name:"Family Dollar Commerce Agent", description:"Family Dollar retail commerce insights and best practices.", category:"commerce", roles:["media","account"], moments:["researching","planning"], complexity:"quick", former_name:null, source:"VML Agent Catalog" },
+    { id:"kroger-commerce-agent", name:"Kroger Commerce Agent", description:"Kroger creative requirements and retail media processes.", category:"commerce", roles:["media","account"], moments:["researching","planning"], complexity:"quick", former_name:null, source:"VML Agent Catalog" },
+    { id:"meijer-commerce-agent", name:"Meijer Commerce Agent", description:"Meijer retail commerce insights and strategies.", category:"commerce", roles:["media","account"], moments:["researching","planning"], complexity:"quick", former_name:null, source:"VML Agent Catalog" },
+    { id:"sams-club-commerce-agent", name:"Sam's Club Commerce Agent", description:"Sam's Club retail commerce best practices.", category:"commerce", roles:["media","account"], moments:["researching","planning"], complexity:"quick", former_name:null, source:"VML Agent Catalog" },
+    { id:"target-commerce-agent", name:"Target Commerce Agent", description:"Target creative specifications and best practices.", category:"commerce", roles:["media","account"], moments:["researching","planning"], complexity:"quick", former_name:null, source:"VML Agent Catalog" },
+    { id:"walgreens-commerce-agent", name:"Walgreens Commerce Agent", description:"Walgreens' retail and pharmacy commerce capabilities.", category:"commerce", roles:["media","account"], moments:["researching","planning"], complexity:"quick", former_name:null, source:"VML Agent Catalog" },
+    { id:"walmart-commerce-agent", name:"Walmart Commerce Agent", description:"Walmart-related information and strategy guidance.", category:"commerce", roles:["media","account"], moments:["researching","planning"], complexity:"quick", former_name:null, source:"VML Agent Catalog" },
+    { id:"hcp-allergist", name:"Allergist", description:"Allergist Persona Expert: Interactive resource based on the HCP Specialty Framework.", category:"health-hcp", roles:["health","strategist"], moments:["researching","planning"], complexity:"quick", former_name:null, source:"VML Agent Catalog" },
+    { id:"hcp-cardiologist", name:"Cardiologist", description:"Cardiologist Persona Expert: Interactive resource based on the HCP Specialty Framework.", category:"health-hcp", roles:["health","strategist"], moments:["researching","planning"], complexity:"quick", former_name:null, source:"VML Agent Catalog" },
+    { id:"hcp-dermatologist", name:"Dermatologist", description:"Dermatologist Persona Expert: Interactive resource based on the HCP Specialty Framework.", category:"health-hcp", roles:["health","strategist"], moments:["researching","planning"], complexity:"quick", former_name:null, source:"VML Agent Catalog" },
+    { id:"hcp-endocrinologist", name:"Endocrinologist", description:"Endocrinologist Persona Expert: Interactive resource based on the HCP Specialty Framework.", category:"health-hcp", roles:["health","strategist"], moments:["researching","planning"], complexity:"quick", former_name:null, source:"VML Agent Catalog" },
+    { id:"hcp-gastroenterologist", name:"Gastroenterologist", description:"Gastroenterologist Persona Expert: Interactive resource based on the HCP Specialty Framework.", category:"health-hcp", roles:["health","strategist"], moments:["researching","planning"], complexity:"quick", former_name:null, source:"VML Agent Catalog" },
+    { id:"hcp-neurologist", name:"Neurologist", description:"Neurologist Persona Expert: Interactive resource based on the HCP Specialty Framework.", category:"health-hcp", roles:["health","strategist"], moments:["researching","planning"], complexity:"quick", former_name:null, source:"VML Agent Catalog" },
+    { id:"hcp-obgyn", name:"OB/GYN", description:"Obstetrician-Gynecologist Persona Expert: Interactive resource based on the HCP Specialty Framework.", category:"health-hcp", roles:["health","strategist"], moments:["researching","planning"], complexity:"quick", former_name:null, source:"VML Agent Catalog" },
+    { id:"hcp-oncologist", name:"Oncologist", description:"Oncologist Persona Expert: Interactive resource based on the HCP Specialty Framework.", category:"health-hcp", roles:["health","strategist"], moments:["researching","planning"], complexity:"quick", former_name:null, source:"VML Agent Catalog" },
+    { id:"hcp-orthopedic-surgeon", name:"Orthopedic Surgeon", description:"Orthopedic Surgeon Persona Expert: Interactive resource based on the HCP Specialty Framework.", category:"health-hcp", roles:["health","strategist"], moments:["researching","planning"], complexity:"quick", former_name:null, source:"VML Agent Catalog" },
+    { id:"hcp-primary-care-physician", name:"Primary Care Physician", description:"PCP Persona Expert: Interactive resource based on the HCP Specialty Framework.", category:"health-hcp", roles:["health","strategist"], moments:["researching","planning"], complexity:"quick", former_name:null, source:"VML Agent Catalog" },
+    { id:"hcp-psychiatrist", name:"Psychiatrist", description:"Psychiatrist Persona Expert: Interactive resource based on the HCP Specialty Framework.", category:"health-hcp", roles:["health","strategist"], moments:["researching","planning"], complexity:"quick", former_name:null, source:"VML Agent Catalog" },
+    { id:"hcp-pulmonologist", name:"Pulmonologist", description:"Pulmonologist Persona Expert: Interactive resource based on the HCP Specialty Framework.", category:"health-hcp", roles:["health","strategist"], moments:["researching","planning"], complexity:"quick", former_name:null, source:"VML Agent Catalog" },
+    { id:"hcp-rheumatologist", name:"Rheumatologist", description:"Rheumatologist Persona Expert: Interactive resource based on the HCP Specialty Framework.", category:"health-hcp", roles:["health","strategist"], moments:["researching","planning"], complexity:"quick", former_name:null, source:"VML Agent Catalog" },
+    { id:"hcp-urologist", name:"Urologist", description:"Urologist Persona Expert: Interactive resource based on the HCP Specialty Framework.", category:"health-hcp", roles:["health","strategist"], moments:["researching","planning"], complexity:"quick", former_name:null, source:"VML Agent Catalog" },
+    { id:"vml-health-client-pitch-reviewer", name:"VML Health - Client Pitch Reviewer", description:"Generates questions a client reviewer may ask after reviewing a pitch or proposal response.", category:"health-pitch", roles:["health","new-business"], moments:["pitching"], complexity:"quick", former_name:null, source:"VML Agent Catalog" },
+    { id:"vml-health-cover-letter-generation", name:"VML Health - Cover Letter Generation", description:"Generates cover letters for draft proposals using VML Health tone and key messages.", category:"health-pitch", roles:["health","new-business"], moments:["pitching","creating"], complexity:"quick", former_name:null, source:"VML Agent Catalog" },
+    { id:"vml-health-key-dates-milestones", name:"VML Health - Key Dates & Milestones", description:"Extracts and summarises key dates and milestones from RF(X) documents in chronological order.", category:"health-pitch", roles:["health","new-business","operations"], moments:["pitching"], complexity:"quick", former_name:null, source:"VML Agent Catalog" },
+    { id:"vml-health-pitch-draft-wizard", name:"VML Health - Pitch Draft Wizard", description:"Evaluates draft pitches to generate cover letters and anticipate potential client reviewer questions.", category:"health-pitch", roles:["health","new-business"], moments:["pitching"], complexity:"deep", former_name:null, source:"VML Agent Catalog" },
+    { id:"vml-health-proposal-response-assistant", name:"VML Health - Proposal Response Assistant", description:"AI-powered drafting agent for creating brand-aligned, compliant responses to proposal questions.", category:"health-pitch", roles:["health","new-business"], moments:["pitching","creating"], complexity:"deep", former_name:null, source:"VML Agent Catalog" },
+    { id:"vml-health-qa-generation", name:"VML Health - Q/A Generation", description:"Generates Q&A from original source RF(X) material for proposal preparation.", category:"health-pitch", roles:["health","new-business"], moments:["pitching"], complexity:"quick", former_name:null, source:"VML Agent Catalog" },
+    { id:"vml-health-rfx-wizard", name:"VML Health - RF(X) Wizard", description:"Interrogates proposals to summarise key dates, extract themes, and generate draft Q&A.", category:"health-pitch", roles:["health","new-business"], moments:["pitching"], complexity:"deep", former_name:null, source:"VML Agent Catalog" },
+    { id:"vml-health-summary-key-themes", name:"VML Health - Summary & Key Themes", description:"Generates summary of proposal content and extracts key themes throughout the document.", category:"health-pitch", roles:["health","new-business"], moments:["pitching","researching"], complexity:"quick", former_name:null, source:"VML Agent Catalog" },
+    { id:"vml-health-scoping-agent", name:"VML Health - Scoping Agent", description:"Creates project estimates, detailed staffing plans, and complete Statements of Work (SOWs) for VML Health.", category:"health-ops", roles:["health","operations"], moments:["planning"], complexity:"deep", former_name:null, source:"VML Agent Catalog" },
+    { id:"vml-health-expert", name:"VML Health Expert", description:"Represents VML Health knowledge and experience to respond with emotional intelligence and key insights.", category:"health-ops", roles:["health","new-business","strategist"], moments:["researching","pitching"], complexity:"deep", former_name:null, source:"VML Agent Catalog" }
+];
+
+let state = {
+    search: '',
+    selectedCategory: null,
+    selectedRoles: [],
+    selectedMoments: []
+};
+
+function getCat(id) { return CATEGORIES.find(c => c.id === id); }
+function getRole(id) { return ROLES.find(r => r.id === id); }
+function getMoment(id) { return MOMENTS.find(m => m.id === id); }
+
+function getMappedCategories() {
+    if (state.selectedRoles.length === 0 && state.selectedMoments.length === 0) return null;
+    if (state.selectedRoles.length === 1 && state.selectedMoments.length === 1) {
+        const key = state.selectedRoles[0] + '+' + state.selectedMoments[0];
+        if (COMBO_MAP[key]) return new Set(COMBO_MAP[key]);
+    }
+    let roleCats = new Set();
+    let momentCats = new Set();
+    state.selectedRoles.forEach(r => (ROLE_MAP[r]||[]).forEach(c => roleCats.add(c)));
+    state.selectedMoments.forEach(m => (MOMENT_MAP[m]||[]).forEach(c => momentCats.add(c)));
+    if (state.selectedRoles.length > 0 && state.selectedMoments.length > 0) {
+        const intersection = [...roleCats].filter(c => momentCats.has(c));
+        if (intersection.length > 0) return new Set(intersection);
+        return new Set([...roleCats, ...momentCats]);
+    }
+    return state.selectedRoles.length > 0 ? roleCats : momentCats;
+}
+
+function filterAgents() {
+    const mapped = getMappedCategories();
+    return AGENTS.filter(agent => {
+        if (state.search) {
+            const q = state.search.toLowerCase();
+            if (!agent.name.toLowerCase().includes(q) && !agent.description.toLowerCase().includes(q)) return false;
+        }
+        if (mapped && !state.selectedCategory) {
+            if (!mapped.has(agent.category)) return false;
+        }
+        if (state.selectedCategory && agent.category !== state.selectedCategory) return false;
+        return true;
+    });
+}
+
+function getBaseFilteredAgents() {
+    const mapped = getMappedCategories();
+    return AGENTS.filter(agent => {
+        if (state.search) {
+            const q = state.search.toLowerCase();
+            if (!agent.name.toLowerCase().includes(q) && !agent.description.toLowerCase().includes(q)) return false;
+        }
+        if (mapped && !mapped.has(agent.category)) return false;
+        return true;
+    });
+}
+
+function countByCategory(agents) {
+    const c = {};
+    CATEGORIES.forEach(cat => c[cat.id] = 0);
+    agents.forEach(a => c[a.category]++);
+    return c;
+}
+
+function render() {
+    const filtered = filterAgents();
+    const baseFiltered = getBaseFilteredAgents();
+    const counts = countByCategory(baseFiltered);
+    const mapped = getMappedCategories();
+
+    document.getElementById('totalCount').textContent = `— ${AGENTS.length} agents`;
+
+    // Sidebar
+    const sidebar = document.getElementById('sidebar');
+    let html = `<div class="sidebar-section-title">Categories</div>`;
+    html += `<div class="sidebar-item ${!state.selectedCategory ? 'active' : ''}" data-category="">
+        <span class="cat-label">All Agents</span>
+        <span class="cat-count">${baseFiltered.length}</span>
+    </div>`;
+    let prevHealth = false;
+    CATEGORIES.forEach(cat => {
+        if (cat.id.startsWith('health-') && !prevHealth) {
+            html += `<div class="sidebar-divider"></div>`;
+            prevHealth = true;
+        }
+        const isMapped = mapped ? mapped.has(cat.id) : true;
+        const isActive = state.selectedCategory === cat.id;
+        let cls = 'sidebar-item';
+        if (isActive) cls += ' active';
+        else if (mapped && isMapped) cls += ' mapped';
+        html += `<div class="${cls}" data-category="${cat.id}" style="${!isMapped && mapped ? 'opacity:0.4' : ''}">
+            <span class="cat-icon">${cat.icon}</span>
+            <span class="cat-label">${cat.label}</span>
+            <span class="cat-count">${counts[cat.id]}</span>
+        </div>`;
+    });
+    sidebar.innerHTML = html;
+    sidebar.querySelectorAll('.sidebar-item').forEach(item => {
+        item.addEventListener('click', () => {
+            state.selectedCategory = item.dataset.category || null;
+            render();
+        });
+    });
+
+    // Role pills
+    document.getElementById('rolePills').innerHTML = ROLES.map(r =>
+        `<div class="pill ${state.selectedRoles.includes(r.id)?'active':''}" data-role="${r.id}">${r.label}</div>`
+    ).join('');
+    document.getElementById('rolePills').querySelectorAll('.pill').forEach(pill => {
+        pill.addEventListener('click', () => {
+            const r = pill.dataset.role;
+            state.selectedRoles = state.selectedRoles.includes(r)
+                ? state.selectedRoles.filter(x => x !== r) : [...state.selectedRoles, r];
+            state.selectedCategory = null;
+            render();
+        });
+    });
+
+    // Moment pills
+    document.getElementById('momentPills').innerHTML = MOMENTS.map(m =>
+        `<div class="pill ${state.selectedMoments.includes(m.id)?'active':''}" data-moment="${m.id}">${m.icon} ${m.label}</div>`
+    ).join('');
+    document.getElementById('momentPills').querySelectorAll('.pill').forEach(pill => {
+        pill.addEventListener('click', () => {
+            const m = pill.dataset.moment;
+            state.selectedMoments = state.selectedMoments.includes(m)
+                ? state.selectedMoments.filter(x => x !== m) : [...state.selectedMoments, m];
+            state.selectedCategory = null;
+            render();
+        });
+    });
+
+    // Results header
+    const selCat = state.selectedCategory ? getCat(state.selectedCategory) : null;
+    document.getElementById('resultsTitle').textContent = selCat ? `${selCat.icon} ${selCat.label}` : 'All Agents';
+    document.getElementById('resultsCount').textContent = `${filtered.length} agent${filtered.length!==1?'s':''}`;
+
+    let chips = [];
+    state.selectedRoles.forEach(r => { const rl = getRole(r); if(rl) chips.push(rl.label); });
+    state.selectedMoments.forEach(m => { const ml = getMoment(m); if(ml) chips.push(ml.label); });
+    document.getElementById('activeFiltersSummary').innerHTML = chips.map(c => `<span class="active-filter-chip">${c}</span>`).join('');
+
+    // Agent cards
+    const grid = document.getElementById('agentsGrid');
+    if (filtered.length === 0) {
+        grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1">
+            <div class="empty-icon">🔍</div>
+            <h3>No agents found</h3>
+            <p>Try adjusting your filters or search query.</p>
+        </div>`;
+    } else {
+        grid.innerHTML = filtered.map(agent => {
+            const cat = getCat(agent.category);
+            const srcClass = agent.source === 'Agent Hub' ? 'agent-hub' : 'vml-catalog';
+            return `<div class="agent-card" data-agent-id="${agent.id}">
+                <div class="card-header">
+                    <div class="card-title">${agent.name}</div>
+                    <div class="card-badges">
+                        <span class="source-badge ${srcClass}">${agent.source}</span>
+                    </div>
+                </div>
+                <div class="card-description">${agent.description}</div>
+                <div class="card-tags">
+                    <span class="tag category-tag">${cat?cat.icon:''} ${cat?cat.label:''}</span>
+                    ${agent.roles.slice(0,2).map(r => { const rl=getRole(r); return rl?`<span class="tag role-tag">${rl.label}</span>`:''; }).join('')}
+                    ${agent.roles.length>2?`<span class="tag role-tag">+${agent.roles.length-2}</span>`:''}
+                </div>
+            </div>`;
+        }).join('');
+        grid.querySelectorAll('.agent-card').forEach(card => {
+            card.addEventListener('click', () => openModal(card.dataset.agentId));
+        });
+    }
+}
+
+function openModal(agentId) {
+    const agent = AGENTS.find(a => a.id === agentId);
+    if (!agent) return;
+    const cat = getCat(agent.category);
+    const srcClass = agent.source === 'Agent Hub' ? 'source-hub' : 'source-vml';
+
+    document.getElementById('modalTitle').textContent = agent.name;
+    document.getElementById('modalMeta').innerHTML = `<span class="modal-tag ${srcClass}">${agent.source}</span>`;
+    document.getElementById('modalFormerName').textContent = agent.former_name ? `Formerly known as: ${agent.former_name}` : '';
+    document.getElementById('modalDescription').textContent = agent.description;
+    document.getElementById('modalCategory').innerHTML = `<span class="modal-tag cat">${cat?cat.icon:''} ${cat?cat.label:''}</span>`;
+    document.getElementById('modalRoles').innerHTML = agent.roles.map(r => {
+        const rl=getRole(r); return rl?`<span class="modal-tag role">${rl.label}</span>`:'';
+    }).join('');
+    document.getElementById('modalMoments').innerHTML = agent.moments.map(m => {
+        const ml=getMoment(m); return ml?`<span class="modal-tag moment">${ml.icon} ${ml.label}</span>`:'';
+    }).join('');
+    document.getElementById('modalSource').innerHTML = `<span class="modal-tag ${srcClass}">${agent.source}</span>`;
+    document.getElementById('modalOverlay').classList.add('visible');
+}
+
+document.getElementById('clearAll').addEventListener('click', () => {
+    state = { search:'', selectedCategory:null, selectedRoles:[], selectedMoments:[] };
+    document.getElementById('searchBar').value = '';
+    render();
+});
+
+document.getElementById('modalClose').addEventListener('click', () => {
+    document.getElementById('modalOverlay').classList.remove('visible');
+});
+document.getElementById('modalOverlay').addEventListener('click', e => {
+    if (e.target === e.currentTarget) document.getElementById('modalOverlay').classList.remove('visible');
+});
+document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') document.getElementById('modalOverlay').classList.remove('visible');
+});
+
+let searchTimeout;
+document.getElementById('searchBar').addEventListener('input', e => {
+    clearTimeout(searchTimeout);
+    searchTimeout = setTimeout(() => { state.search = e.target.value; render(); }, 200);
+});
+
+render();
+</script>
+
+</body></html>
